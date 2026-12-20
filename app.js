@@ -175,13 +175,23 @@ function ruleQuestion(V,c){
 }
 
 /* ---------- shared quiz ---------- */
-function pickCard(pool,S,recent){
-  const fresh=pool.filter(c=>!recent.includes(c.id));
+const vkey=c=>c.n!=null?"v"+c.n:c.g!=null?"g"+c.g:c.t;
+// Picks the next card: never the same verb as in the last 3 questions (if possible),
+// new cards come at random from the next 8 verbs that still have new cards.
+function pickCard(pool,S,recent,recentV){
+  const avoid=c=>recent.includes(c.id)||recentV.includes(vkey(c));
+  let fresh=pool.filter(c=>!avoid(c));
+  if(!fresh.length)fresh=pool.filter(c=>!recent.includes(c.id));
+  if(!fresh.length)fresh=pool;
   const seen=fresh.filter(c=>S[c.id]);
   const learning=pool.filter(c=>S[c.id]&&S[c.id].b<=1).length;
-  const unseen=fresh.find(c=>!S[c.id]);
-  if(unseen&&(seen.length===0||(learning<10&&Math.random()<0.4)))return unseen;
-  if(!seen.length)return fresh[0]||pool[0];
+  const unseenAll=fresh.filter(c=>!S[c.id]);
+  if(unseenAll.length&&(seen.length===0||(learning<15&&Math.random()<0.4))){
+    const win=[];for(const c of unseenAll){const k=vkey(c);if(!win.includes(k)){win.push(k);if(win.length===8)break}}
+    const cand=unseenAll.filter(c=>win.includes(vkey(c)));
+    return cand[Math.random()*cand.length|0];
+  }
+  if(!seen.length)return fresh[Math.random()*fresh.length|0];
   let tot=0;const w=seen.map(c=>{const x=W[S[c.id].b];tot+=x;return x});
   let r=Math.random()*tot,i=0;while(i<w.length-1&&r>w[i]){r-=w[i];i++}
   return seen[i];
@@ -204,7 +214,7 @@ function Quiz({V,kind,S,setS}){
   const [open,setOpen]=useState(false);
   const [score,setScore]=useState({ok:0,bad:0});
   const [armed,setArmed]=useState(false);
-  const recent=useRef([]);const Sref=useRef(S);Sref.current=S;
+  const recent=useRef([]),recentV=useRef([]);const Sref=useRef(S);Sref.current=S;
   const cfgRef=useRef(cfg);cfgRef.current=cfg;
   const timer=useRef(0);useEffect(()=>()=>clearTimeout(timer.current),[]);
 
@@ -212,8 +222,9 @@ function Quiz({V,kind,S,setS}){
   const next=useCallback(()=>{
     const P=cfgRef.current.only==="weak"?pool.filter(c=>isWeak(Sref.current[c.id])):pool;
     if(!P.length){setQ(null);return}
-    const c=pickCard(P,Sref.current,recent.current);
+    const c=pickCard(P,Sref.current,recent.current,recentV.current);
     recent.current=[...recent.current,c.id].slice(-5);
+    recentV.current=[...recentV.current,vkey(c)].slice(-3);
     setPicked(null);setQ(K.question(V,c));
   },[pool,V]);
 
@@ -351,13 +362,31 @@ function Rules(){
 
 /* ---------- app shell ---------- */
 const TABS=[["verbs","Verben"],["rules","Regeln üben"],["ref","Regeln"]];
+function Home({V,S,open}){
+  const known=Object.entries(S).filter(([k,s])=>!k.startsWith("R|")&&s.b>=3).length;
+  return html`<div class="home">
+    <h1>Čeština</h1>
+    <p class="sub">Was möchtest du üben?</p>
+    <div class="cats">
+      <button class="cat" onClick=${open}>
+        <b>Verben</b>
+        <span>${V.length} Verben · ${known} Karten sitzen</span>
+      </button>
+      <div class="cat soon" aria-disabled="true"><b>Nomen</b><span>Kommt bald</span></div>
+      <div class="cat soon" aria-disabled="true"><b>Adjektive</b><span>Kommt bald</span></div>
+    </div>
+  </div>`;
+}
 function App({V,boot}){
+  const [screen,setScreen]=useState(boot.screen||"home");
   const [tab,setTab]=useState(()=>boot.tab||load(TKEY,"verbs"));
   const [S,setS]=useState(()=>load(KEY,{}));
-  const tabRef=useRef(tab);tabRef.current=tab;
-  window.claude?.hot?.snapshot?.(()=>({tab:tabRef.current}));
+  const st=useRef({});st.current={tab,screen};
+  window.claude?.hot?.snapshot?.(()=>st.current);
   useEffect(()=>store(TKEY,tab),[tab]);
+  if(screen==="home")return html`<div class="app"><${Home} V=${V} S=${S} open=${()=>setScreen("verbs")}/></div>`;
   return html`<div class="app">
+    <button class="back" onClick=${()=>setScreen("home")}>‹ Übersicht</button>
     <nav class="tabs">${TABS.map(([k,l])=>html`<button key=${k} aria-pressed=${tab===k} onClick=${()=>setTab(k)}>${l}</button>`)}</nav>
     ${tab==="ref"?html`<${Rules}/>`:html`<${Quiz} key=${tab} V=${V} kind=${tab} S=${S} setS=${setS}/>`}
   </div>`;
@@ -369,5 +398,5 @@ function start(boot){
   }).catch(()=>{document.querySelector(".empty").textContent="Die Verben konnten nicht geladen werden."});
 }
 const h=window.claude?.hot;
-h?.ready?h.ready(d=>start(d&&d.tab?d:{})):start({});
+h?.ready?h.ready(d=>start(d&&d.screen?d:{})):start({});
 }

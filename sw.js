@@ -1,5 +1,5 @@
 // Offline cache. Raise VERSION after every update so the iPhone loads the new files.
-const VERSION="cz-v1";
+const VERSION="cz-v3";
 const FILES=["./","index.html","app.js","verbs.json","manifest.webmanifest","icon-180.png","icon-192.png","icon-512.png",
   "react.production.min.js","react-dom.production.min.js","htm.umd.js"];
 self.addEventListener("install",e=>{e.waitUntil(caches.open(VERSION).then(c=>c.addAll(FILES)));self.skipWaiting()});

@@ -29,6 +29,15 @@ button:focus-visible{outline:3px solid var(--blue2);outline-offset:2px}
 .stats b{color:var(--ink);font-weight:600}
 .gear{border:1px solid var(--line);background:none;border-radius:999px;padding:8px 14px;min-height:40px;font-size:14px;font-weight:600}
 .gear[aria-expanded=true]{background:var(--blue);border-color:var(--blue);color:#fff}
+.home{flex:1;display:flex;flex-direction:column;padding-top:28px}
+.home h1{margin:0;font-size:46px;line-height:1.05;font-weight:800;color:var(--blue2)}
+.sub{margin:6px 0 22px;color:var(--mute);font-size:17px}
+.cats{display:grid;gap:12px}
+.cat{display:grid;gap:4px;text-align:start;width:100%;min-height:120px;padding:20px 22px;border-radius:18px;border:2px solid var(--blue);background:var(--blue);color:#fff;align-content:center}
+.cat b{font-size:28px;line-height:1.1;font-weight:800}
+.cat span{font-size:15px;opacity:.85}
+.cat.soon{background:none;border:2px dashed var(--line);color:var(--mute)}
+.back{align-self:flex-start;background:none;border:0;padding:4px 0 10px;min-height:40px;font-size:15px;font-weight:600;color:var(--blue2)}
 .tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;padding:4px;border-radius:12px;background:var(--card);margin-bottom:14px}
 .tabs button{border:0;background:none;border-radius:9px;min-height:40px;font-size:14px;font-weight:600;color:var(--mute)}
 .tabs button[aria-pressed=true]{background:var(--bg);color:var(--ink);box-shadow:0 1px 3px rgb(0 0 0 / .15)}
